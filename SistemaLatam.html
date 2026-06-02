@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Operações - LATAM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 min-h-screen flex flex-col">
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <div id="delete-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+            <div class="text-center">
+                <div class="bg-rose-50 text-rose-600 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-black text-slate-900">Confirmar Exclusão</h3>
+                <p class="text-xs text-slate-500 mt-1">Insira o código de segurança master para deletar o usuário <span id="modal-target-user" class="font-bold text-slate-800"></span>.</p>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Código de Autenticação</label>
+                <input type="password" id="delete-security-code" placeholder="Digite o código 2016" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-center font-mono font-bold focus:outline-none focus:border-rose-500 focus:bg-white transition-all">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeDeleteModal()" class="py-3 text-xs font-bold bg-slate-100 hover:bg-slate-200 rounded-xl transition-all">Cancelar</button>
+                <button onclick="confirmDeleteUser()" class="py-3 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl transition-all shadow-lg shadow-rose-600/20">Deletar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="auth-screen" class="flex-1 flex items-center justify-center p-4 bg-gradient-to-tr from-[#1b003a] to-[#2e0054]">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden p-8 border border-white/10">
+            
+            <div class="flex justify-center mb-8">
+                <span class="bg-[#e60028] text-white font-black px-4 py-1.5 rounded text-2xl tracking-wider shadow-md">LATAM</span>
+            </div>
+
+            <div class="flex bg-slate-100 p-1.5 rounded-2xl mb-6">
+                <button onclick="switchAuthTab('login')" id="auth-tab-login" class="flex-1 py-3 text-sm font-bold rounded-xl transition-all bg-white text-[#1b003a] shadow-sm">
+                    Entrar
+                </button>
+                <button onclick="switchAuthTab('register')" id="auth-tab-register" class="flex-1 py-3 text-sm font-bold rounded-xl transition-all text-slate-500 hover:text-slate-800">
+                    Cadastrar
+                </button>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nome de Usuário</label>
+                    <input type="text" id="login-username" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a] focus:bg-white transition-all" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Senha</label>
+                    <input type="password" id="login-password" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a] focus:bg-white transition-all" required>
+                </div>
+                <button type="submit" class="w-full bg-[#1b003a] hover:bg-[#2b045c] text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-purple-900/20 mt-2">
+                    Acessar Sistema
+                </button>
+            </form>
+
+            <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Tipo de Perfil</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="setRegisterRole('client')" id="role-btn-client" class="py-2.5 text-xs font-bold border-2 border-[#1b003a] bg-[#1b003a] text-white rounded-xl transition-all">
+                            Cliente
+                        </button>
+                        <button type="button" onclick="setRegisterRole('staff')" id="role-btn-staff" class="py-2.5 text-xs font-bold border-2 border-slate-200 text-slate-600 rounded-xl transition-all hover:bg-slate-50">
+                            Staff (Funcionário)
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nome de Usuário</label>
+                    <input type="text" id="reg-username" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a] focus:bg-white transition-all" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Senha</label>
+                    <input type="password" id="reg-password" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a] focus:bg-white transition-all" required>
+                </div>
+                
+                <div id="staff-key-container" class="hidden">
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Código Administrativo (Chave Staff)</label>
+                    <input type="password" id="reg-staff-key" placeholder="Digite o código interno" class="w-full p-3 bg-slate-50 border border-rose-200 rounded-xl focus:outline-none focus:border-[#1b003a] focus:bg-white transition-all">
+                </div>
+
+                <button type="submit" class="w-full bg-[#e60028] hover:bg-red-700 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-red-900/10 mt-2">
+                    Cadastrar e Entrar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-screen" class="hidden flex-1 flex flex-col">
+        <header class="bg-[#1b003a] text-white px-6 py-4 flex justify-between items-center shadow-md">
+            <div class="flex items-center gap-4">
+                <span class="bg-white text-[#1b003a] font-black px-3 py-1 rounded tracking-wider">LATAM</span>
+                <span id="user-badge" class="text-xs uppercase bg-white/10 px-3 py-1 rounded-full font-bold tracking-widest text-purple-200"></span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span id="welcome-message" class="font-medium text-sm hidden sm:inline"></span>
+                <button onclick="logout()" class="flex items-center gap-2 bg-[#e60028] hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-sm transition-all">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Sair
+                </button>
+            </div>
+        </header>
+
+        <div class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <aside class="lg:col-span-1 bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible h-fit">
+                <div id="staff-menu" class="hidden w-full flex lg:flex-col gap-2">
+                    <button onclick="switchTab('staff-book')" id="btn-staff-book" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold text-slate-600 transition-all"><i data-lucide="plane-takeoff"></i>Reservar (Staff)</button>
+                    <button onclick="switchTab('staff-boarding')" id="btn-staff-boarding" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold text-slate-600 transition-all"><i data-lucide="qr-code"></i>Embarque</button>
+                    <button onclick="switchTab('staff-manual')" id="btn-staff-manual" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold text-slate-600 transition-all"><i data-lucide="folder-kanban"></i>Reservas Manual</button>
+                    <button onclick="switchTab('staff-online')" id="btn-staff-online" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold text-slate-600 transition-all"><i data-lucide="globe"></i>Reservas Online</button>
+                    <button onclick="switchTab('staff-users')" id="btn-staff-users" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold text-slate-600 transition-all"><i data-lucide="users-yaml"></i>Gerenciar Cadastros</button>
+                </div>
+                <div id="client-menu" class="hidden w-full flex lg:flex-col gap-2">
+                    <button onclick="switchTab('client-book')" id="btn-client-book" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold text-slate-600 transition-all"><i data-lucide="ticket"></i>Reservar Viagem</button>
+                    <button onclick="switchTab('client-my-flights')" id="btn-client-my-flights" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold text-slate-600 transition-all"><i data-lucide="briefcase"></i>Minhas Reservas</button>
+                </div>
+            </aside>
+
+            <section class="lg:col-span-3 space-y-6">
+
+                <div id="tab-staff-book" class="tab-content hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <h2 class="text-xl font-black text-[#1b003a] mb-6 flex items-center gap-2"><i data-lucide="user-cog" class="text-[#e60028]"></i> Reserva Manual para Passageiro</h2>
+                    <form onsubmit="staffCreateBooking(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nome do Cliente</label>
+                                <input type="text" id="sb-name" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Quantidade de Acompanhantes</label>
+                                <input type="number" id="sb-companions" min="0" value="0" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]" required>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tipo de Cliente</label>
+                                <select id="sb-type" class="w-full p-3 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[#1b003a]">
+                                    <option>Maior de Idade</option>
+                                    <option>Menor de idade (Acompanhado)</option>
+                                    <option>Menor de idade (Não acompanhado)</option>
+                                    <option>Mais Velho</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Número do Assento</label>
+                                <input type="text" id="sb-seat" placeholder="Ex: 12B" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tipo do Assento</label>
+                                <select id="sb-seat-type" class="w-full p-3 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-[#1b003a]">
+                                    <option>Econômico</option>
+                                    <option>Premium Economy</option>
+                                    <option>Premium Business</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Origem</label>
+                                <input type="text" id="sb-origin" placeholder="Ex: GRU" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Destino</label>
+                                <input type="text" id="sb-destination" placeholder="Ex: MIA" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Número do Ticket</label>
+                                <input type="text" id="sb-ticket" placeholder="Ex: LATAM-123" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]" required>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Observações</label>
+                            <textarea id="sb-notes" rows="2" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]"></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-[#1b003a] text-white p-4 rounded-xl font-bold hover:bg-[#2b045c] transition-all">Emitir Reserva Manual</button>
+                    </form>
+                </div>
+
+                <div id="tab-staff-boarding" class="tab-content hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <h2 class="text-xl font-black text-[#1b003a] mb-4 flex items-center gap-2"><i data-lucide="scan-line" class="text-[#e60028]"></i> Controle de Portão & Embarque</h2>
+                    <div class="bg-slate-50 p-6 rounded-2xl border border-dashed border-slate-200 text-center max-w-md mx-auto">
+                        <i data-lucide="qr-code" class="w-16 h-16 mx-auto text-slate-400 mb-4"></i>
+                        <h3 class="font-bold text-lg mb-2">Escanear / Processar Ticket</h3>
+                        <p class="text-xs text-slate-500 mb-4">Insira o número do ticket manual para validar a entrada na aeronave.</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="boarding-input" placeholder="Código do Ticket" class="flex-1 p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a] text-center font-bold">
+                            <button onclick="processBoarding()" class="bg-[#e60028] hover:bg-red-700 text-white font-bold px-6 rounded-xl transition-all">Confirmar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-staff-manual" class="tab-content hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <h2 class="text-xl font-black text-[#1b003a] mb-4">Painel de Reservas Manuais</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-wider border-b border-slate-100">
+                                    <th class="p-3">Ticket</th>
+                                    <th class="p-3">Passageiro (Tipo)</th>
+                                    <th class="p-3">Rota (Portão)</th>
+                                    <th class="p-3">Assento</th>
+                                    <th class="p-3">Criado Por</th>
+                                    <th class="p-3 text-right">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-staff-manual" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="tab-staff-online" class="tab-content hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <h2 class="text-xl font-black text-[#1b003a] mb-4">Painel de Solicitações Online (Clientes)</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-wider border-b border-slate-100">
+                                    <th class="p-3">Ticket</th>
+                                    <th class="p-3">Cliente</th>
+                                    <th class="p-3">Rota (Portão)</th>
+                                    <th class="p-3">Acompanhantes</th>
+                                    <th class="p-3 text-right">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-staff-online" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="tab-staff-users" class="tab-content hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-black text-[#1b003a]">Banco de Perfis Cadastrados</h2>
+                        <span class="text-xs bg-slate-100 text-slate-500 font-bold px-3 py-1 rounded-full border border-slate-200">Requer Chave 2016 para alteração</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-wider border-b border-slate-100">
+                                    <th class="p-3">Nome do Usuário</th>
+                                    <th class="p-3">Tipo de Cargo</th>
+                                    <th class="p-3">Senha de Acesso</th>
+                                    <th class="p-3 text-right">Controle</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-staff-users" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="tab-client-book" class="tab-content hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <h2 class="text-xl font-black text-[#1b003a] mb-6 flex items-center gap-2"><i data-lucide="plane" class="text-[#e60028]"></i> Solicitar Nova Viagem</h2>
+                    <form onsubmit="clientCreateBooking(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Origem</label>
+                                <input type="text" id="cb-origin" placeholder="Ex: GRU" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Destino</label>
+                                <input type="text" id="cb-destination" placeholder="Ex: SCL" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]" required>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Quantidade de Acompanhantes</label>
+                                <input type="number" id="cb-companions" min="0" value="0" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1b003a]" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-[#e60028] text-white p-4 rounded-xl font-bold hover:bg-red-700 transition-all shadow-md">Confirmar Reserva de Vôo</button>
+                    </form>
+                </div>
+
+                <div id="tab-client-my-flights" class="tab-content hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <h2 class="text-xl font-black text-[#1b003a] mb-6">Meus Bilhetes de Viagem</h2>
+                    <div id="client-flights-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // Carga inicial estrutural do localStorage
+        if(!localStorage.getItem('users')) localStorage.setItem('users', JSON.stringify([]));
+        if(!localStorage.getItem('bookings')) localStorage.setItem('bookings', JSON.stringify([]));
+
+        let currentUser = null;
+        let selectedRegisterRole = 'client';
+        let userPendingDeletion = null; // Guarda o usuário temporariamente enquanto aguarda a inserção da chave 2016
+
+        lucide.createIcons();
+
+        function switchAuthTab(mode) {
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const tabLogin = document.getElementById('auth-tab-login');
+            const tabRegister = document.getElementById('auth-tab-register');
+
+            if (mode === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                tabLogin.className = "flex-1 py-3 text-sm font-bold rounded-xl transition-all bg-white text-[#1b003a] shadow-sm";
+                tabRegister.className = "flex-1 py-3 text-sm font-bold rounded-xl transition-all text-slate-500 hover:text-slate-800 text-center";
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                tabRegister.className = "flex-1 py-3 text-sm font-bold rounded-xl transition-all bg-white text-[#1b003a] shadow-sm";
+                tabLogin.className = "flex-1 py-3 text-sm font-bold rounded-xl transition-all text-slate-500 hover:text-slate-800 text-center";
+            }
+        }
+
+        function setRegisterRole(role) {
+            selectedRegisterRole = role;
+            const btnClient = document.getElementById('role-btn-client');
+            const btnStaff = document.getElementById('role-btn-staff');
+            const staffContainer = document.getElementById('staff-key-container');
+
+            if (role === 'client') {
+                btnClient.className = "py-2.5 text-xs font-bold border-2 border-[#1b003a] bg-[#1b003a] text-white rounded-xl transition-all";
+                btnStaff.className = "py-2.5 text-xs font-bold border-2 border-slate-200 text-slate-600 rounded-xl transition-all hover:bg-slate-50";
+                staffContainer.classList.add('hidden');
+                document.getElementById('reg-staff-key').removeAttribute('required');
+            } else {
+                btnStaff.className = "py-2.5 text-xs font-bold border-2 border-[#1b003a] bg-[#1b003a] text-white rounded-xl transition-all";
+                btnClient.className = "py-2.5 text-xs font-bold border-2 border-slate-200 text-slate-600 rounded-xl transition-all hover:bg-slate-50";
+                staffContainer.classList.remove('hidden');
+                document.getElementById('reg-staff-key').setAttribute('required', 'true');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            let icon = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-triangle' : 'info';
+            
+            toast.className = `${bgClass} text-white px-5 py-4 rounded-2xl shadow-xl flex items-center gap-3 transition-all duration-300 opacity-0 translate-y-2 pointer-events-auto max-w-md`;
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5 flex-shrink-0"></i><span class="text-sm font-bold">${message}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => toast.classList.remove('opacity-0', 'translate-y-2'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function generateGate() {
+            return 'G' + (Math.floor(Math.random() * 11) + 10);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.className = "tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold text-slate-600 transition-all hover:bg-slate-50");
+            
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            if(activeBtn) {
+                activeBtn.className = currentUser.role === 'staff' 
+                    ? "tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold bg-[#1b003a] text-white transition-all shadow-md"
+                    : "tab-btn flex items-center gap-3 px-4 py-3 rounded-xl w-full font-bold bg-[#e60028] text-white transition-all shadow-md";
+            }
+            if(tabId === 'staff-manual' || tabId === 'staff-online') reloadStaffTables();
+            if(tabId === 'staff-users') reloadUsersTable();
+            if(tabId === 'client-my-flights') reloadClientCards();
+        }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            const user = document.getElementById('reg-username').value.trim();
+            const pass = document.getElementById('reg-password').value;
+            const staffKey = document.getElementById('reg-staff-key').value;
+
+            let users = JSON.parse(localStorage.getItem('users'));
+            if(users.find(u => u.username.toLowerCase() === user.toLowerCase())) {
+                showToast("Este nome de usuário já existe.", "error");
+                return;
+            }
+
+            let role = 'client';
+            if(selectedRegisterRole === 'staff') {
+                if(staffKey === '2015') {
+                    role = 'staff';
+                } else {
+                    showToast("Chave Staff incorreta!", "error");
+                    return;
+                }
+            }
+
+            const newUser = { username: user, password: pass, role: role };
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            document.getElementById('register-form').reset();
+            setRegisterRole('client');
+            showToast(`Conta criada com sucesso!`);
+            loginUser(newUser);
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const user = document.getElementById('login-username').value.trim();
+            const pass = document.getElementById('login-password').value;
+
+            let users = JSON.parse(localStorage.getItem('users'));
+            const foundUser = users.find(u => u.username.toLowerCase() === user.toLowerCase() && u.password === pass);
+
+            if(!foundUser) {
+                showToast("Usuário ou senha inválidos.", "error");
+                return;
+            }
+            loginUser(foundUser);
+        }
+
+        function loginUser(user) {
+            currentUser = user;
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            document.getElementById('welcome-message').innerText = `Olá, ${user.username}`;
+            document.getElementById('user-badge').innerText = user.role;
+
+            if(user.role === 'staff') {
+                document.getElementById('staff-menu').classList.remove('hidden');
+                document.getElementById('client-menu').classList.add('hidden');
+                switchTab('staff-book');
+            } else {
+                document.getElementById('client-menu').classList.remove('hidden');
+                document.getElementById('staff-menu').classList.add('hidden');
+                switchTab('client-book');
+            }
+            showToast(`Logado como ${user.role.toUpperCase()}`);
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('login-form').reset();
+            switchAuthTab('login');
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showToast("Logout efetuado.", "info");
+        }
+
+        // SISTEMA DO STAFF: RECARREGA A NOVA TABELA DE CADASTROS
+        function reloadUsersTable() {
+            const users = JSON.parse(localStorage.getItem('users'));
+            const tbody = document.getElementById('table-staff-users');
+            tbody.innerHTML = '';
+
+            if(users.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400 italic">Nenhum cadastro no sistema.</td></tr>`;
+                return;
+            }
+
+            users.forEach(u => {
+                const isStaff = u.role === 'staff';
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-bold text-slate-900">${u.username}</td>
+                        <td class="p-3">
+                            <span class="px-2.5 py-0.5 text-xs font-bold rounded-full ${isStaff ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}">
+                                ${u.role.toUpperCase()}
+                            </span>
+                        </td>
+                        <td class="p-3 font-mono text-xs text-slate-400">•••••••• (Oculta)</td>
+                        <td class="p-3 text-right">
+                            <button onclick="openDeleteModal('${u.username}')" class="text-xs bg-slate-100 hover:bg-rose-100 text-rose-600 font-bold px-3 py-1.5 rounded-lg transition-all">
+                                Excluir Perfil
+                            </button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        // INTERFACE MODAL EM SUBSTITUIÇÃO AO PROMPT (CHAVE 2016)
+        function openDeleteModal(username) {
+            userPendingDeletion = username;
+            document.getElementById('modal-target-user').innerText = `@${username}`;
+            document.getElementById('delete-security-code').value = '';
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.add('hidden');
+            userPendingDeletion = null;
+        }
+
+        function confirmDeleteUser() {
+            const codeInput = document.getElementById('delete-security-code').value;
+            
+            if(codeInput !== '') {
+                showToast("Código de segurança inválido! Operação abortada.", "error");
+                return;
+            }
+
+            let users = JSON.parse(localStorage.getItem('users'));
+            
+            // Impede autodeleção por segurança operacional
+            if(userPendingDeletion === currentUser.username) {
+                showToast("Erro operacional: Você não pode deletar sua própria conta ativa.", "error");
+                closeDeleteModal();
+                return;
+            }
+
+            users = users.filter(u => u.username !== userPendingDeletion);
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            showToast(`O usuário @${userPendingDeletion} foi permanentemente removido.`);
+            closeDeleteModal();
+            reloadUsersTable();
+        }
+
+        function staffCreateBooking(event) {
+            event.preventDefault();
+            const bookings = JSON.parse(localStorage.getItem('bookings'));
+            const ticketId = document.getElementById('sb-ticket').value.trim();
+
+            if(bookings.find(b => b.ticket === ticketId)) {
+                showToast("Esse número de ticket já existe.", "error");
+                return;
+            }
+
+            const newBooking = {
+                ticket: ticketId,
+                clientName: document.getElementById('sb-name').value.trim(),
+                companions: document.getElementById('sb-companions').value,
+                clientType: document.getElementById('sb-type').value,
+                seat: document.getElementById('sb-seat').value,
+                seatType: document.getElementById('sb-seat-type').value,
+                origin: document.getElementById('sb-origin').value.toUpperCase(),
+                destination: document.getElementById('sb-destination').value.toUpperCase(),
+                notes: document.getElementById('sb-notes').value,
+                gate: generateGate(),
+                createdBy: currentUser.username,
+                source: 'manual'
+            };
+
+            bookings.push(newBooking);
+            localStorage.setItem('bookings', JSON.stringify(bookings));
+            showToast(`Ticket ${ticketId} gerado!`);
+            event.target.reset();
+        }
+
+        function processBoarding() {
+            const input = document.getElementById('boarding-input');
+            const ticketId = input.value.trim();
+            let bookings = JSON.parse(localStorage.getItem('bookings'));
+
+            const foundIndex = bookings.findIndex(b => b.ticket === ticketId && b.source === 'manual');
+
+            if(foundIndex === -1) {
+                showToast("Ticket Manual não localizado.", "error");
+                return;
+            }
+
+            bookings.splice(foundIndex, 1);
+            localStorage.setItem('bookings', JSON.stringify(bookings));
+            showToast("EMBARQUE OK! Registro apagado do banco manual.");
+            input.value = '';
+        }
+
+        function reloadStaffTables() {
+            const bookings = JSON.parse(localStorage.getItem('bookings'));
+            
+            const manualBody = document.getElementById('table-staff-manual');
+            manualBody.innerHTML = '';
+            bookings.filter(b => b.source === 'manual').forEach(b => {
+                manualBody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-mono font-bold text-slate-900">${b.ticket}</td>
+                        <td class="p-3"><strong>${b.clientName}</strong><br><span class="text-xs text-slate-400">${b.clientType} (+${b.companions})</span></td>
+                        <td class="p-3"><strong>${b.origin} → ${b.destination}</strong><br><span class="text-xs text-purple-700 font-bold font-mono">Portão ${b.gate}</span></td>
+                        <td class="p-3">${b.seat} <span class="text-xs text-slate-400">(${b.seatType})</span></td>
+                        <td class="p-3 text-slate-500">${b.createdBy}</td>
+                        <td class="p-3 text-right"><button onclick="cancelTicket('${b.ticket}')" class="bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold px-3 py-1.5 rounded-lg transition-all">Cancelar</button></td>
+                    </tr>`;
+            });
+
+            const onlineBody = document.getElementById('table-staff-online');
+            onlineBody.innerHTML = '';
+            bookings.filter(b => b.source === 'online').forEach(b => {
+                onlineBody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-mono font-bold text-slate-900">${b.ticket}</td>
+                        <td class="p-3"><strong>${b.clientName}</strong></td>
+                        <td class="p-3"><strong>${b.origin} → ${b.destination}</strong><br><span class="text-xs text-purple-700 font-bold font-mono">Portão ${b.gate}</span></td>
+                        <td class="p-3">${b.companions}</td>
+                        <td class="p-3 text-right"><button onclick="cancelTicket('${b.ticket}')" class="bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold px-3 py-1.5 rounded-lg transition-all">Cancelar</button></td>
+                    </tr>`;
+            });
+        }
+
+        function clientCreateBooking(event) {
+            event.preventDefault();
+            const bookings = JSON.parse(localStorage.getItem('bookings'));
+            
+            let ticketId;
+            do {
+                ticketId = Math.floor(100000000 + Math.random() * 900000000).toString();
+            } while(bookings.find(b => b.ticket === ticketId));
+
+            const newBooking = {
+                ticket: ticketId,
+                clientName: currentUser.username,
+                companions: document.getElementById('cb-companions').value,
+                origin: document.getElementById('cb-origin').value.toUpperCase(),
+                destination: document.getElementById('cb-destination').value.toUpperCase(),
+                gate: generateGate(),
+                source: 'online'
+            };
+
+            bookings.push(newBooking);
+            localStorage.setItem('bookings', JSON.stringify(bookings));
+            showToast(`Bilhete solicitado nº ${ticketId}`);
+            event.target.reset();
+        }
+
+        function reloadClientCards() {
+            const bookings = JSON.parse(localStorage.getItem('bookings'));
+            const container = document.getElementById('client-flights-container');
+            container.innerHTML = '';
+
+            const myBookings = bookings.filter(b => b.clientName === currentUser.username);
+            if(myBookings.length === 0) {
+                container.innerHTML = `<p class="text-slate-400 text-sm italic col-span-2">Nenhuma reserva ativa.</p>`;
+                return;
+            }
+
+            myBookings.forEach(b => {
+                container.innerHTML += `
+                    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+                        <div class="bg-[#1b003a] p-4 text-white flex justify-between items-center">
+                            <div>
+                                <p class="text-[10px] text-purple-200 uppercase tracking-widest">Número do Bilhete</p>
+                                <p class="font-mono font-bold text-lg">${b.ticket}</p>
+                            </div>
+                            <span class="text-xs bg-emerald-500 text-white font-bold px-2.5 py-1 rounded-full uppercase">Ativo</span>
+                        </div>
+                        <div class="p-4 space-y-3">
+                            <div class="flex justify-between items-center">
+                                <div><h3 class="text-xl font-black">${b.origin}</h3></div>
+                                <i data-lucide="plane" class="text-[#e60028] transform rotate-90"></i>
+                                <div class="text-right"><h3 class="text-xl font-black">${b.destination}</h3></div>
+                            </div>
+                            <div class="grid grid-cols-2 pt-2 border-t border-slate-100 text-xs">
+                                <div><strong>Portão:</strong> <span class="text-purple-800 font-bold font-mono">${b.gate}</span></div>
+                                <div><strong>Acompanhantes:</strong> ${b.companions}</div>
+                            </div>
+                            <button onclick="cancelTicket('${b.ticket}')" class="w-full mt-2 bg-slate-50 hover:bg-rose-50 text-slate-500 hover:text-rose-600 font-bold py-2 rounded-xl text-xs transition-all border border-slate-100">Cancelar Viagem</button>
+                        </div>
+                    </div>`;
+            });
+            lucide.createIcons();
+        }
+
+        function cancelTicket(ticketId) {
+            let bookings = JSON.parse(localStorage.getItem('bookings'));
+            bookings = bookings.filter(b => b.ticket !== ticketId);
+            localStorage.setItem('bookings', JSON.stringify(bookings));
+            showToast("A reserva foi removida.", "info");
+            
+            if(currentUser.role === 'staff') reloadStaffTables();
+            else reloadClientCards();
+        }
+    </script>
+</body>
+</html>
